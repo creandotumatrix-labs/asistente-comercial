@@ -55,7 +55,7 @@ async fn main() -> Result<()> {
         .build()
         .context("building http client")?;
 
-    let llm = LlmClient::new(http.clone(), &config.anthropic);
+    let llm = LlmClient::new(http.clone(), config.llm.clone());
     let whatsapp = WhatsappClient::new(http.clone(), &config.whatsapp);
     let notifier = Notifier::new(whatsapp.clone(), http.clone());
 

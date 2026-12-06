@@ -131,8 +131,11 @@ Lo único que puede bloquear una demo real es la verificación de negocio de Met
 
 ## Credenciales
 
-### Anthropic
-`ANTHROPIC_API_KEY` desde console.anthropic.com. `ANTHROPIC_MODEL` usa un Sonnet actual por default; puedes sobreescribirlo.
+### Modelo del asistente
+
+- Con `OPENROUTER_API_KEY`, el asistente usa OpenRouter. `OPENROUTER_MODEL` permite cambiar el modelo predeterminado `google/gemini-3.1-flash-lite`. El modelo debe admitir llamadas a herramientas.
+- Si `OPENROUTER_API_KEY` está vacía o ausente, el asistente usa `ANTHROPIC_API_KEY` de console.anthropic.com. `ANTHROPIC_MODEL` permite cambiar el modelo predeterminado `claude-sonnet-4-6`.
+- `ANTHROPIC_MAX_TOKENS` limita la salida con ambos proveedores.
 
 ### Google Calendar (service account)
 1. Google Cloud Console → habilita la **Google Calendar API**.

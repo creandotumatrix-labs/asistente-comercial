@@ -1,6 +1,6 @@
 //! Client-facing landing page served at `/`. A polished, bilingual (ES/EN)
 //! showcase whose hero is a **live** chat wired to `POST /api/chat` — the same
-//! agent brain as WhatsApp (real Claude, scoring, Google Calendar, HubSpot).
+//! agent runtime as WhatsApp (live model, scoring, Google Calendar, HubSpot).
 //! Branding (`__AGENT__`, `__BUSINESS__`, `__SUMMARY__`) is injected live from
 //! the loaded `offer.json`.
 
@@ -16,7 +16,7 @@ pub async fn landing(State(state): State<AppState>) -> Html<String> {
         .replace("__AGENT__", &esc(&b.agent_name))
         .replace("__BUSINESS__", &esc(&b.business_name))
         .replace("__SUMMARY__", &esc(&o.summary))
-        .replace("__MODEL__", &esc(&state.config.anthropic.model));
+        .replace("__MODEL__", &esc(&state.config.llm.model));
     Html(page)
 }
 
@@ -33,7 +33,7 @@ const TEMPLATE: &str = r##"<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="description" content="__SUMMARY__">
-<meta name="generator" content="Claude __MODEL__">
+<meta name="generator" content="__MODEL__">
 <title>__AGENT__ · __BUSINESS__</title>
 <style>
   :root{
@@ -257,7 +257,7 @@ const TEMPLATE: &str = r##"<!doctype html>
     <p class="sectlead" data-es="Agendar la cita es solo un paso. Esto es todo lo que el agente hace, solo, en cada chat." data-en="Booking is just one step — here's everything the agent does, on its own, in every chat.">Agendar la cita es solo un paso. Esto es todo lo que el agente hace, solo, en cada chat.</p>
     <div class="capgrid">
       <div class="stepc reveal"><span class="ic">⚡</span><h3 data-es="Respuesta 24/7" data-en="24/7 replies">Respuesta 24/7</h3><p data-es="Ningún lead espera; ninguno se pierde por responder tarde." data-en="No lead waits; none lost to a slow reply.">Ningún lead espera; ninguno se pierde por responder tarde.</p></div>
-      <div class="stepc reveal"><span class="ic">💬</span><h3 data-es="Conversa, no da menús" data-en="Talks, not menus">Conversa, no da menús</h3><p data-es="Razona en vivo con Claude, una pregunta a la vez, en español o inglés." data-en="Reasons live with Claude, one question at a time, in Spanish or English.">Razona en vivo con Claude, una pregunta a la vez, en español o inglés.</p></div>
+      <div class="stepc reveal"><span class="ic">💬</span><h3 data-es="Conversa, no da menús" data-en="Talks, not menus">Conversa, no da menús</h3><p data-es="Responde en vivo, una pregunta a la vez, en español o inglés." data-en="Replies live, one question at a time, in Spanish or English.">Responde en vivo, una pregunta a la vez, en español o inglés.</p></div>
       <div class="stepc reveal"><span class="ic">🎯</span><h3 data-es="Califica y puntúa" data-en="Qualifies and scores">Califica y puntúa</h3><p data-es="Extrae necesidad, urgencia y tamaño; puntúa hot / warm / cold con una rúbrica determinista." data-en="Extracts need, urgency and size; scores hot / warm / cold on a deterministic rubric.">Extrae necesidad, urgencia y tamaño; puntúa hot / warm / cold con una rúbrica determinista.</p></div>
       <div class="stepc reveal"><span class="ic">🛡️</span><h3 data-es="Filtra lo que no aplica" data-en="Filters out bad-fit">Filtra lo que no aplica</h3><p data-es="Detecta consultas fuera de lugar (tareas, empleo) y se despide con amabilidad." data-en="Spots off-topic queries (homework, job seekers) and bows out kindly.">Detecta consultas fuera de lugar (tareas, empleo) y se despide con amabilidad.</p></div>
       <div class="stepc reveal"><span class="ic">📅</span><h3 data-es="Lee tu agenda y reserva" data-en="Reads your calendar and books">Lee tu agenda y reserva</h3><p data-es="Ofrece solo horarios realmente libres y crea la cita real en tu Google Calendar." data-en="Offers only genuinely open slots and creates the real event on your Google Calendar.">Ofrece solo horarios realmente libres y crea la cita real en tu Google Calendar.</p></div>

@@ -20,18 +20,92 @@ pub struct AppConfig {
     pub public_base_url: String,
     pub database_url: String,
     pub run_migrations: bool,
-    pub anthropic: AnthropicConfig,
+    pub llm: LlmConfig,
     pub whatsapp: WhatsappConfig,
     pub google: GoogleConfig,
     pub crm: CrmConfig,
 }
 
 #[derive(Debug, Clone)]
-pub struct AnthropicConfig {
+pub struct LlmConfig {
+    pub provider: LlmProvider,
     pub api_key: String,
     pub model: String,
-    pub version: String,
     pub max_tokens: u32,
+}
+
+#[derive(Debug, Clone)]
+pub enum LlmProvider {
+    Anthropic { version: String },
+    OpenRouter,
+}
+
+impl LlmConfig {
+    fn from_env() -> Result<Self> {
+        Self::from_lookup(|key| env::var(key).ok())
+    }
+
+    fn from_lookup(lookup: impl Fn(&str) -> Option<String>) -> Result<Self> {
+        let get_or = |key, default: &str| lookup(key).unwrap_or_else(|| default.to_string());
+        let max_tokens = get_or("ANTHROPIC_MAX_TOKENS", "1024")
+            .parse()
+            .unwrap_or(1024);
+
+        if let Some(api_key) = lookup("OPENROUTER_API_KEY").filter(|key| !key.trim().is_empty()) {
+            return Ok(Self {
+                provider: LlmProvider::OpenRouter,
+                api_key,
+                model: get_or("OPENROUTER_MODEL", "google/gemini-3.1-flash-lite"),
+                max_tokens,
+            });
+        }
+
+        Ok(Self {
+            provider: LlmProvider::Anthropic {
+                version: get_or("ANTHROPIC_VERSION", "2023-06-01"),
+            },
+            api_key: lookup("ANTHROPIC_API_KEY")
+                .context("missing required env var `ANTHROPIC_API_KEY`")?,
+            model: get_or("ANTHROPIC_MODEL", "claude-sonnet-4-6"),
+            max_tokens,
+        })
+    }
+}
+
+#[cfg(test)]
+mod llm_config_tests {
+    use super::*;
+
+    #[test]
+    fn openrouter_only_needs_its_own_key() {
+        let config = LlmConfig::from_lookup(|key| match key {
+            "OPENROUTER_API_KEY" => Some("router-test-key".into()),
+            "ANTHROPIC_MODEL" => Some("direct-test-model".into()),
+            _ => None,
+        })
+        .unwrap();
+
+        assert!(matches!(config.provider, LlmProvider::OpenRouter));
+        assert_eq!(config.api_key, "router-test-key");
+        assert_eq!(config.model, "google/gemini-3.1-flash-lite");
+    }
+
+    #[test]
+    fn absent_or_blank_openrouter_key_keeps_direct_anthropic_settings() {
+        for openrouter_key in [None, Some(""), Some("   ")] {
+            let config = LlmConfig::from_lookup(|key| match key {
+                "OPENROUTER_API_KEY" => openrouter_key.map(str::to_owned),
+                "ANTHROPIC_API_KEY" => Some("direct-test-key".into()),
+                "ANTHROPIC_MODEL" => Some("direct-test-model".into()),
+                _ => None,
+            })
+            .unwrap();
+
+            assert!(matches!(config.provider, LlmProvider::Anthropic { .. }));
+            assert_eq!(config.api_key, "direct-test-key");
+            assert_eq!(config.model, "direct-test-model");
+        }
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -105,14 +179,7 @@ impl AppConfig {
             ),
             database_url: env_req("DATABASE_URL")?,
             run_migrations: env_or("RUN_MIGRATIONS", "true").parse().unwrap_or(true),
-            anthropic: AnthropicConfig {
-                api_key: env_req("ANTHROPIC_API_KEY")?,
-                model: env_or("ANTHROPIC_MODEL", "claude-sonnet-4-6"),
-                version: env_or("ANTHROPIC_VERSION", "2023-06-01"),
-                max_tokens: env_or("ANTHROPIC_MAX_TOKENS", "1024")
-                    .parse()
-                    .unwrap_or(1024),
-            },
+            llm: LlmConfig::from_env()?,
             whatsapp: WhatsappConfig {
                 phone_number_id: env_req("WHATSAPP_PHONE_NUMBER_ID")?,
                 access_token: env_req("WHATSAPP_ACCESS_TOKEN")?,
