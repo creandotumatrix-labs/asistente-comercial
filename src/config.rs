@@ -50,7 +50,7 @@ impl LlmConfig {
             return Ok(Self {
                 provider: LlmProvider::OpenRouter,
                 api_key,
-                model: env_or("OPENROUTER_MODEL", "anthropic/claude-sonnet-4.6"),
+                model: env_or("OPENROUTER_MODEL", "google/gemini-3.1-flash-lite"),
                 max_tokens,
             });
         }

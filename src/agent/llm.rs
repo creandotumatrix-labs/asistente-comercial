@@ -144,7 +144,7 @@ mod tests {
             LlmConfig {
                 provider: LlmProvider::OpenRouter,
                 api_key: "test-key".into(),
-                model: "anthropic/claude-sonnet-4.6".into(),
+                model: "google/gemini-3.1-flash-lite".into(),
                 max_tokens: 1024,
             },
         );
@@ -180,7 +180,7 @@ mod tests {
         assert_eq!(
             body,
             json!({
-                "model": "anthropic/claude-sonnet-4.6",
+                "model": "google/gemini-3.1-flash-lite",
                 "max_tokens": 1024,
                 "system": "Answer in Spanish",
                 "messages": messages,
