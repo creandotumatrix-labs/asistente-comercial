@@ -16,7 +16,7 @@ pub async fn landing(State(state): State<AppState>) -> Html<String> {
         .replace("__AGENT__", &esc(&b.agent_name))
         .replace("__BUSINESS__", &esc(&b.business_name))
         .replace("__SUMMARY__", &esc(&o.summary))
-        .replace("__MODEL__", &esc(&state.config.anthropic.model));
+        .replace("__MODEL__", &esc(&state.config.llm.model));
     Html(page)
 }
 

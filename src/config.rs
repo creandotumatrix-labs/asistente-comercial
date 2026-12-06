@@ -20,18 +20,50 @@ pub struct AppConfig {
     pub public_base_url: String,
     pub database_url: String,
     pub run_migrations: bool,
-    pub anthropic: AnthropicConfig,
+    pub llm: LlmConfig,
     pub whatsapp: WhatsappConfig,
     pub google: GoogleConfig,
     pub crm: CrmConfig,
 }
 
 #[derive(Debug, Clone)]
-pub struct AnthropicConfig {
+pub struct LlmConfig {
+    pub provider: LlmProvider,
     pub api_key: String,
     pub model: String,
-    pub version: String,
     pub max_tokens: u32,
+}
+
+#[derive(Debug, Clone)]
+pub enum LlmProvider {
+    Anthropic { version: String },
+    OpenRouter,
+}
+
+impl LlmConfig {
+    fn from_env() -> Result<Self> {
+        let max_tokens = env_or("ANTHROPIC_MAX_TOKENS", "1024")
+            .parse()
+            .unwrap_or(1024);
+
+        if let Some(api_key) = env_opt("OPENROUTER_API_KEY") {
+            return Ok(Self {
+                provider: LlmProvider::OpenRouter,
+                api_key,
+                model: env_or("OPENROUTER_MODEL", "anthropic/claude-sonnet-4.6"),
+                max_tokens,
+            });
+        }
+
+        Ok(Self {
+            provider: LlmProvider::Anthropic {
+                version: env_or("ANTHROPIC_VERSION", "2023-06-01"),
+            },
+            api_key: env_req("ANTHROPIC_API_KEY")?,
+            model: env_or("ANTHROPIC_MODEL", "claude-sonnet-4-6"),
+            max_tokens,
+        })
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -105,14 +137,7 @@ impl AppConfig {
             ),
             database_url: env_req("DATABASE_URL")?,
             run_migrations: env_or("RUN_MIGRATIONS", "true").parse().unwrap_or(true),
-            anthropic: AnthropicConfig {
-                api_key: env_req("ANTHROPIC_API_KEY")?,
-                model: env_or("ANTHROPIC_MODEL", "claude-sonnet-4-6"),
-                version: env_or("ANTHROPIC_VERSION", "2023-06-01"),
-                max_tokens: env_or("ANTHROPIC_MAX_TOKENS", "1024")
-                    .parse()
-                    .unwrap_or(1024),
-            },
+            llm: LlmConfig::from_env()?,
             whatsapp: WhatsappConfig {
                 phone_number_id: env_req("WHATSAPP_PHONE_NUMBER_ID")?,
                 access_token: env_req("WHATSAPP_ACCESS_TOKEN")?,
